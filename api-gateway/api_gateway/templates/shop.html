@@ -1,0 +1,149 @@
+{% extends 'base.html' %}
+
+{% block title %}Shop - MicroShop{% endblock %}
+
+{% block content %}
+<div class="mb-8">
+    <h1 class="text-4xl font-extrabold text-gray-900 tracking-tight">Our Products</h1>
+    <p class="mt-2 text-lg text-gray-500">Discover our collection of premium clothes and high-performance laptops.</p>
+</div>
+
+<!-- Tabs -->
+<div class="border-b border-gray-200 mb-8">
+    <nav class="-mb-px flex space-x-8" aria-label="Tabs">
+        <button id="tab-clothes" onclick="switchTab('clothes')" class="border-indigo-500 text-indigo-600 whitespace-nowrap py-4 px-1 border-b-2 font-medium text-sm transition-colors">
+            Clothes
+        </button>
+        <button id="tab-laptops" onclick="switchTab('laptops')" class="border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300 whitespace-nowrap py-4 px-1 border-b-2 font-medium text-sm transition-colors">
+            Laptops
+        </button>
+    </nav>
+</div>
+
+<!-- Products Grid -->
+<div id="products-grid" class="grid grid-cols-1 gap-y-10 sm:grid-cols-2 gap-x-6 lg:grid-cols-3 xl:grid-cols-4 xl:gap-x-8">
+    <!-- Products will be injected here via JS -->
+    <div class="col-span-full flex justify-center py-10">
+        <svg class="animate-spin h-8 w-8 text-indigo-600" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+        </svg>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    let currentTab = 'clothes';
+    let isLoggedIn = '{% if request.session.user_id %}true{% else %}false{% endif %}' === 'true';
+    let userRole = '{{ request.session.role }}';
+
+    document.addEventListener('DOMContentLoaded', () => {
+        loadProducts(currentTab);
+    });
+
+    function switchTab(tab) {
+        currentTab = tab;
+        
+        // Update tab styles
+        document.getElementById('tab-clothes').className = tab === 'clothes' 
+            ? "border-indigo-500 text-indigo-600 whitespace-nowrap py-4 px-1 border-b-2 font-medium text-sm transition-colors"
+            : "border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300 whitespace-nowrap py-4 px-1 border-b-2 font-medium text-sm transition-colors";
+            
+        document.getElementById('tab-laptops').className = tab === 'laptops'
+            ? "border-indigo-500 text-indigo-600 whitespace-nowrap py-4 px-1 border-b-2 font-medium text-sm transition-colors"
+            : "border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300 whitespace-nowrap py-4 px-1 border-b-2 font-medium text-sm transition-colors";
+
+        // Show loading
+        const grid = document.getElementById('products-grid');
+        grid.innerHTML = `
+            <div class="col-span-full flex justify-center py-10">
+                <svg class="animate-spin h-8 w-8 text-indigo-600" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>
+            </div>`;
+
+        loadProducts(tab);
+    }
+
+    async function loadProducts(type) {
+        try {
+            const url = type === 'clothes' ? '/api/clothes/clothes/' : '/api/laptops/laptops/';
+            const response = await fetch(url);
+            const products = await response.json();
+            
+            const grid = document.getElementById('products-grid');
+            grid.innerHTML = '';
+            
+            if (products.length === 0) {
+                grid.innerHTML = `<div class="col-span-full text-center py-10 text-gray-500">No products found.</div>`;
+                return;
+            }
+
+            products.forEach(p => {
+                const addBtnHtml = (isLoggedIn && userRole === 'customer') 
+                    ? `<button onclick="addToCart(${p.id}, '${type}', ${p.price})" class="mt-4 w-full bg-indigo-600 text-white py-2 px-4 rounded-md hover:bg-indigo-700 transition font-medium focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500">Add to Cart</button>`
+                    : (isLoggedIn && userRole === 'staff')
+                        ? `<p class="mt-4 text-sm text-center text-gray-500">Staff cannot purchase</p>`
+                        : `<a href="/login/" class="mt-4 block text-center w-full bg-gray-200 text-gray-800 py-2 px-4 rounded-md hover:bg-gray-300 transition font-medium">Log in to buy</a>`;
+
+                const details = type === 'clothes' 
+                    ? `<p class="text-sm text-gray-500">Size: ${p.size} | Color: ${p.color}</p>`
+                    : `<p class="text-sm text-gray-500">RAM: ${p.ram} | CPU: ${p.cpu}</p>`;
+
+                const cardUrl = type === 'clothes' ? 'https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?ixlib=rb-1.2.1&auto=format&fit=crop&w=500&q=80' : 'https://images.unsplash.com/photo-1496181133206-80ce9b88a853?ixlib=rb-1.2.1&auto=format&fit=crop&w=500&q=80';
+
+                const html = `
+                <div class="group glass rounded-2xl shadow-sm border border-gray-100 overflow-hidden card-hover flex flex-col">
+                    <div class="relative flex-shrink-0">
+                        <img src="${cardUrl}" alt="${p.name}" class="w-full h-48 object-cover object-center group-hover:opacity-75 transition-opacity">
+                        <div class="absolute top-2 right-2 bg-white px-2 py-1 rounded-md shadow text-xs font-bold text-gray-900">${p.brand}</div>
+                    </div>
+                    <div class="p-5 flex flex-col flex-grow">
+                        <h3 class="text-lg font-bold text-gray-900 truncate">${p.name}</h3>
+                        ${details}
+                        <div class="flex items-center justify-between mt-auto pt-4">
+                            <p class="text-xl font-extrabold text-indigo-600">$${p.price}</p>
+                            <p class="text-xs text-gray-400 font-medium">${p.stock_quantity} in stock</p>
+                        </div>
+                        ${addBtnHtml}
+                    </div>
+                </div>
+                `;
+                grid.innerHTML += html;
+            });
+
+        } catch (error) {
+            console.error('Error fetching products:', error);
+            document.getElementById('products-grid').innerHTML = `<div class="col-span-full text-center py-10 text-red-500">Failed to load products. Check if services are running.</div>`;
+        }
+    }
+
+    async function addToCart(productId, productType, price) {
+        try {
+            const res = await fetch('/add_to_cart/', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': '{{ csrf_token }}' // Just dummy if csrf_exempt
+                },
+                body: JSON.stringify({ product_id: productId, product_type: productType, price: price })
+            });
+            const data = await res.json();
+            if (res.ok) {
+                Swal.fire({
+                    icon: 'success',
+                    title: 'Added to Cart',
+                    toast: true,
+                    position: 'top-end',
+                    showConfirmButton: false,
+                    timer: 3000
+                });
+            } else {
+                Swal.fire('Error', data.error || 'Failed to add item', 'error');
+            }
+        } catch(e) {
+            Swal.fire('Error', 'Network error', 'error');
+        }
+    }
+</script>
+{% endblock %}

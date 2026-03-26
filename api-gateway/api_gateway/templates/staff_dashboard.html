@@ -1,0 +1,34 @@
+{% extends 'base.html' %}
+{% block title %}Staff Dashboard{% endblock %}
+{% block content %}
+<h1 class="text-3xl font-bold mb-6">Staff Dashboard</h1>
+<div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+    <div class="glass p-6 rounded-xl shadow-sm border border-gray-100">
+        <h2 class="text-xl font-bold mb-4">View Customers</h2>
+        <a href="javascript:viewCustomers()" class="text-indigo-600 hover:underline">Click to load customers list</a>
+        <div id="customers-list" class="mt-4 text-sm max-h-40 overflow-y-auto"></div>
+    </div>
+    <div class="glass p-6 rounded-xl shadow-sm border border-gray-100">
+        <h2 class="text-xl font-bold mb-4">Manage Products</h2>
+        <p class="text-gray-500 mb-4">View and edit inventory directly through the REST APIs.</p>
+        <a href="/api/clothes/" target="_blank" class="block bg-indigo-100 text-indigo-700 px-4 py-2 rounded mb-2 text-center font-medium hover:bg-indigo-200">Clothes API</a>
+        <a href="/api/laptops/" target="_blank" class="block bg-indigo-100 text-indigo-700 px-4 py-2 rounded text-center font-medium hover:bg-indigo-200">Laptops API</a>
+    </div>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+async function viewCustomers() {
+    try {
+        const res = await fetch('/api/customers/customers/');
+        const data = await res.json();
+        let html = '<ul class="list-disc pl-5">';
+        data.forEach(c => { html += `<li class="py-1">${c.full_name} <span class="text-gray-400">(${c.email})</span></li>`; });
+        html += '</ul>';
+        document.getElementById('customers-list').innerHTML = html;
+    } catch (e) {
+        document.getElementById('customers-list').innerHTML = '<span class="text-red-500">Failed to load.</span>';
+    }
+}
+</script>
+{% endblock %}

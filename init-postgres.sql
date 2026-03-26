@@ -1,0 +1,3 @@
+CREATE DATABASE clothes_db;
+CREATE DATABASE laptop_db;
+CREATE DATABASE cart_db;

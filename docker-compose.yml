@@ -1,0 +1,86 @@
+version: '3.8'
+
+services:
+  mysql-db:
+    image: mysql:8
+    container_name: mysql-db
+    environment:
+      MYSQL_ROOT_PASSWORD: "123456"
+    ports:
+      - "3306:3306"
+    volumes:
+      - ./init-mysql.sql:/docker-entrypoint-initdb.d/init-mysql.sql
+
+  postgres-db:
+    image: postgres:15
+    container_name: postgres-db
+    environment:
+      POSTGRES_PASSWORD: "081104"
+    ports:
+      - "5432:5432"
+    volumes:
+      - ./init-postgres.sql:/docker-entrypoint-initdb.d/init-postgres.sql
+
+  api-gateway:
+    build: ./api-gateway
+    container_name: api-gateway
+    restart: always
+    command: sh -c "sleep 15 && python api_gateway/manage.py migrate && python api_gateway/manage.py runserver 0.0.0.0:8000"
+    ports:
+      - "8000:8000"
+    depends_on:
+      - customer-service
+      - clothes-service
+      - laptop-service
+      - staff-service
+      - cart-service
+
+  customer-service:
+    build: ./customer-service
+    container_name: customer-service
+    restart: always
+    command: sh -c "sleep 15 && python customer_service/manage.py migrate && python customer_service/seed.py && python customer_service/manage.py runserver 0.0.0.0:8001"
+    ports:
+      - "8001:8001"
+    depends_on:
+      - mysql-db
+
+  clothes-service:
+    build: ./clothes-service
+    container_name: clothes-service
+    restart: always
+    command: sh -c "sleep 15 && python clothes_service/manage.py migrate && python clothes_service/seed.py && python clothes_service/manage.py runserver 0.0.0.0:8002"
+    ports:
+      - "8002:8002"
+    depends_on:
+      - postgres-db
+
+  laptop-service:
+    build: ./laptop-service
+    container_name: laptop-service
+    restart: always
+    command: sh -c "sleep 15 && python laptop_service/manage.py migrate && python laptop_service/seed.py && python laptop_service/manage.py runserver 0.0.0.0:8003"
+    ports:
+      - "8003:8003"
+    depends_on:
+      - postgres-db
+
+  staff-service:
+    build: ./staff-service
+    container_name: staff-service
+    restart: always
+    command: sh -c "sleep 15 && python staff_service/manage.py migrate && python staff_service/seed.py && python staff_service/manage.py runserver 0.0.0.0:8004"
+    ports:
+      - "8004:8004"
+    depends_on:
+      - mysql-db
+
+  cart-service:
+    build: ./cart-service
+    container_name: cart-service
+    restart: always
+    command: sh -c "sleep 15 && python cart_service/manage.py migrate && python cart_service/seed.py && python cart_service/manage.py runserver 0.0.0.0:8005"
+    ports:
+      - "8005:8005"
+    depends_on:
+      - postgres-db
